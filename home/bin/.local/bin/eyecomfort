@@ -1,0 +1,10 @@
+#!/bin/sh
+# Toggle warm screen (wlr-gamma-control via wlsunset). Same key on/off.
+# -t/-T nearly equal = fixed temp regardless of time; -S/-s only satisfy wlsunset.
+TEMP=${EYECOMFORT_TEMP:-4000}
+if pkill -x wlsunset; then
+	notify-send -t 1500 "Eye comfort" "off"
+else
+	setsid -f wlsunset -t "$TEMP" -T $((TEMP + 1)) -S 06:00 -s 18:00 >/dev/null 2>&1
+	notify-send -t 1500 "Eye comfort" "on (${TEMP}K)"
+fi

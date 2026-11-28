@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# proxychain-toggle — same key activates/deactivates Tor-backed proxy chain.
+# Activate: start tor, wait for SOCKS port, drop state file.
+# Deactivate: stop tor, remove state file.
+set -euo pipefail
+
+STATE="${XDG_RUNTIME_DIR:-/tmp}/proxychain.state"
+SOCKS_HOST="127.0.0.1"
+SOCKS_PORT="9050"
+
+notify() {
+    command -v notify-send >/dev/null 2>&1 && notify-send "ProxyChain" "$1" || true
+}
+
+socks_up() { ss -ltn 2>/dev/null | grep -q "${SOCKS_HOST}:${SOCKS_PORT}"; }
+
+if [[ -f "$STATE" ]]; then
+    # ---- DEACTIVATE ----
+    doas systemctl stop tor
+    rm -f "$STATE"
+    notify "OFF — tor stopped"
+else
+    # ---- ACTIVATE ----
+    doas systemctl start tor
+    for _ in $(seq 1 30); do
+        socks_up && break
+        sleep 0.5
+    done
+    if socks_up; then
+        : > "$STATE"
+        notify "ON — SOCKS ${SOCKS_HOST}:${SOCKS_PORT} up"
+    else
+        doas systemctl stop tor
+        notify "FAILED — SOCKS port never came up"
+        exit 1
+    fi
+fi

@@ -133,3 +133,11 @@ XF86AudioNext
 
 XF86AudioPrev
 	~/.local/bin/spotifyctl prev
+
+# Toggle Tor-backed proxy chain (same key on/off)
+super + shift + p
+    /home/omdaughh/.local/bin/proxychain-toggle
+
+# Eye comfort: warm screen toggle (wlsunset, fixed 4000K)
+super + shift + n
+	~/.local/bin/eyecomfort
