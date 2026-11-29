@@ -51,8 +51,16 @@ store() { # store [--trusted]: --trusted skips the password-manager check
 daemon() {
     exec 8>"$DAEMON_LOCK"
     flock -n 8 || exit 0
-    # wl-paste re-runs "clipmenu store" with the new text on stdin per copy
-    exec wl-paste --type text --watch "$0" store
+    # wl-paste re-runs "clipmenu store" with the new text on stdin per copy.
+    # Supervise it: if wl-paste ever exits, history silently stops, so log
+    # why and restart. Stop once the Wayland session is gone.
+    local log="${XDG_RUNTIME_DIR:-/tmp}/clipmenu-daemon.log" rc
+    while [ -S "${XDG_RUNTIME_DIR:-/tmp}/${WAYLAND_DISPLAY:-wayland-0}" ]; do
+        wl-paste --type text --watch "$0" store 2>>"$log"
+        rc=$?
+        printf '%s wl-paste exited rc=%d, restarting\n' "$(date '+%F %T')" "$rc" >>"$log"
+        sleep 1
+    done
 }
 
 menu() {
