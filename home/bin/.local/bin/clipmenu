@@ -49,6 +49,9 @@ store() { # store [--trusted]: --trusted skips the password-manager check
 }
 
 daemon() {
+    # dwl closes stdin before running its -s startup command, and wl-paste
+    # aborts if any standard fd is closed, so give it a valid one.
+    exec </dev/null
     exec 8>"$DAEMON_LOCK"
     flock -n 8 || exit 0
     # wl-paste re-runs "clipmenu store" with the new text on stdin per copy.
